@@ -12,6 +12,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       # .adonisjs/ is gitignored; NODE_ENV=test loads the committed .env.test
       - run: node ace codegen
         env:
@@ -20,3 +21,9 @@ jobs:
       - run: npm run typecheck
       # Tests start their own ephemeral MySQL (mysql-memory-server)
       - run: npm run coverage
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The release publishes this image: a broken Dockerfile must fail before the tag
+      - run: docker build .

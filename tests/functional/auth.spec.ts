@@ -30,17 +30,39 @@ test.group('Steam login', (group) => {
 
   test('a valid callback logs the player in and records him', async ({ client, assert }) => {
     app.container.swap(SteamOpenId, () => new FakeSteamOpenId(STEAM_ID))
-    const response = await client.get('/auth/steam/callback?openid.sig=x').redirects(0)
+    const response = await client
+      .get('/auth/steam/callback?openid.sig=x')
+      .withSession({ steam_login_state: 'abc' })
+      .redirects(0)
     response.assertStatus(302)
     response.assertHeader('location', '/')
+    response.assertSessionMissing('steam_login_state')
     response.assertSession('auth_web', STEAM_ID)
     const player = await Player.findOrFail(STEAM_ID)
     assert.equal(player.steamId, STEAM_ID)
   })
 
+  test('a callback this browser did not ask for does not log in', async ({ client }) => {
+    app.container.swap(SteamOpenId, () => new FakeSteamOpenId(STEAM_ID))
+    const response = await client.get('/auth/steam/callback?openid.sig=x').redirects(0)
+    response.assertStatus(302)
+    response.assertSessionMissing('auth_web')
+  })
+
+  test('the login keeps the state sent to Steam in the session', async ({ client, assert }) => {
+    const response = await client.get('/login').redirects(0)
+    const returnTo = new URL(response.header('location')!).searchParams.get('openid.return_to')!
+    const state = new URL(returnTo).searchParams.get('state')
+    assert.match(state!, /^[0-9a-f]{32}$/)
+    response.assertSession('steam_login_state', state)
+  })
+
   test('an invalid callback does not log in', async ({ client, assert }) => {
     app.container.swap(SteamOpenId, () => new FakeSteamOpenId(null))
-    const response = await client.get('/auth/steam/callback?openid.sig=x').redirects(0)
+    const response = await client
+      .get('/auth/steam/callback?openid.sig=x')
+      .withSession({ steam_login_state: 'abc' })
+      .redirects(0)
     response.assertStatus(302)
     response.assertHeader('location', '/')
     response.assertSessionMissing('auth_web')

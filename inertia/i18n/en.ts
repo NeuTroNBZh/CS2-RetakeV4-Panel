@@ -19,6 +19,7 @@ export default {
   'loadouts.reset': 'Reset to default',
   'loadouts.awp': 'AWP volunteer',
   'loadouts.awp.help': 'You may receive the AWP on rounds that hand it out.',
+  'core.too_many_requests': 'Too many changes: try again in a minute.',
   'loadouts.saved': 'Saved, applied from the next round.',
   'loadouts.no_choice': 'No choice on this round type.',
   'loadouts.catalog.missing': 'The server has not published its weapons yet.',
