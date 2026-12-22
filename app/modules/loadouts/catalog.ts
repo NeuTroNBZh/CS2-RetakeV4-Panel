@@ -81,6 +81,9 @@ export function readCatalog(
 const findRoundType = (catalog: Catalog, name: string) =>
   catalog.roundTypes.find((roundType) => roundType.name === name)
 
+export const hasRoundType = (catalog: Catalog, name: string): boolean =>
+  findRoundType(catalog, name) !== undefined
+
 export function options(catalog: Catalog, roundType: string, team: Team, slot: Slot): string[] {
   const teamCatalog = findRoundType(catalog, roundType)?.teams[team]
   if (!teamCatalog) return []

@@ -19,6 +19,7 @@ export default {
   'loadouts.reset': 'Revenir au défaut',
   'loadouts.awp': 'Volontaire AWP',
   'loadouts.awp.help': "Tu peux recevoir l'AWP sur les rounds qui en distribuent.",
+  'core.too_many_requests': 'Trop de modifications : réessaie dans une minute.',
   'loadouts.saved': 'Enregistré, appliqué au prochain round.',
   'loadouts.no_choice': 'Pas de choix sur ce type de round.',
   'loadouts.catalog.missing': "Le serveur n'a pas encore publié ses armes.",

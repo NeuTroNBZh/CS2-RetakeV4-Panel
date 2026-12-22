@@ -2,7 +2,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import env from '#start/env'
 import { LoadoutRepository } from '#modules/loadouts/loadout_repository'
-import { isAllowed, readCatalog } from '#modules/loadouts/catalog'
+import { hasRoundType, isAllowed, readCatalog, type Catalog } from '#modules/loadouts/catalog'
 import { buildLoadoutsView } from '#modules/loadouts/loadouts_view'
 import { awpValidator, resetValidator, weaponValidator } from '#modules/loadouts/validators'
 
@@ -56,39 +56,60 @@ export default class LoadoutsController {
     }
   }
 
-  async updateWeapon(ctx: HttpContext) {
-    const { request, response, auth, session } = ctx
-    const selection = await request.validateUsing(weaponValidator)
+  /**
+   * Runs a write only when the published catalog allows it. The catalog may have been republished since the page
+   * was shown: Inertia gets a flash, API clients a 422 on the given field.
+   */
+  private async guardedByCatalog(
+    ctx: HttpContext,
+    field: 'weapon' | 'roundType',
+    allowed: (catalog: Catalog) => boolean,
+    action: () => Promise<unknown>
+  ) {
+    const { request, response, session } = ctx
     let result
     try {
       result = readCatalog(await this.repository.catalogRow(this.serverKey()))
     } catch (error) {
       return this.guarded(ctx, () => Promise.reject(error))
     }
-    if (result.kind !== 'ok' || !isAllowed(result.catalog, selection)) {
-      // The catalog may have been republished since the page was shown: Inertia gets a flash, API clients a 422.
+    if (result.kind !== 'ok' || !allowed(result.catalog)) {
       if (request.header('x-inertia')) {
         session.flash('error', 'loadouts.not_allowed')
         return response.redirect().back()
       }
       return response.unprocessableEntity({
-        errors: [{ field: 'weapon', message: 'loadouts.not_allowed' }],
+        errors: [{ field, message: 'loadouts.not_allowed' }],
       })
     }
-    return this.guarded(ctx, () =>
-      this.repository.setWeapon(
-        auth.user!.steamId,
-        selection.team,
-        selection.roundType,
-        selection.slot,
-        selection.weapon
-      )
+    return this.guarded(ctx, action)
+  }
+
+  async updateWeapon(ctx: HttpContext) {
+    const selection = await ctx.request.validateUsing(weaponValidator)
+    return this.guardedByCatalog(
+      ctx,
+      'weapon',
+      (catalog) => isAllowed(catalog, selection),
+      () =>
+        this.repository.setWeapon(
+          ctx.auth.user!.steamId,
+          selection.team,
+          selection.roundType,
+          selection.slot,
+          selection.weapon
+        )
     )
   }
 
   async reset(ctx: HttpContext) {
     const { team, roundType } = await ctx.request.validateUsing(resetValidator)
-    return this.guarded(ctx, () => this.repository.reset(ctx.auth.user!.steamId, team, roundType))
+    return this.guardedByCatalog(
+      ctx,
+      'roundType',
+      (catalog) => hasRoundType(catalog, roundType),
+      () => this.repository.reset(ctx.auth.user!.steamId, team, roundType)
+    )
   }
 
   async updateAwp(ctx: HttpContext) {

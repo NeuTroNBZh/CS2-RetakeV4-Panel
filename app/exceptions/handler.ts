@@ -1,3 +1,4 @@
+import { errors as limiterErrors } from '@adonisjs/limiter'
 import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
@@ -30,6 +31,11 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    // Inertia shows a raw response in a modal: a message on the current page instead.
+    if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS && ctx.request.header('x-inertia')) {
+      ctx.session.flash('error', 'core.too_many_requests')
+      return ctx.response.redirect().back()
+    }
     return super.handle(error, ctx)
   }
 
