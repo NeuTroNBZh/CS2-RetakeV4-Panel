@@ -201,6 +201,18 @@ test.group('Loadouts', (group) => {
     )
   })
 
+  test('rejects the reset of a round type missing from the catalog', async ({ client }) => {
+    await publishCatalog()
+    const player = await Player.create({ steamId: ALICE })
+    const response = await client
+      .post('/loadouts/reset')
+      .loginAs(player)
+      .withCsrfToken()
+      .json({ team: 'T', roundType: 'Unknown' })
+    response.assertStatus(422)
+    response.assertBodyContains({ errors: [{ field: 'roundType' }] })
+  })
+
   test('rejects an AWP toggle without a team', async ({ client }) => {
     const player = await Player.create({ steamId: ALICE })
     const response = await client
@@ -268,6 +280,7 @@ test.group('Loadouts', (group) => {
   })
 
   test('limits writes to 30 per minute and per player', async ({ client }) => {
+    await publishCatalog()
     const player = await Player.create({ steamId: '76561198000000099' })
     for (let i = 0; i < 30; i++) {
       const ok = await client
