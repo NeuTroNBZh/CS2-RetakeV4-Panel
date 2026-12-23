@@ -6,6 +6,8 @@
 
 Panel web du plugin CS2 [RetakeV4](https://github.com/NeuTroNBZh/CS2-RetakeV4). Les joueurs se connectent avec Steam et choisissent leurs armes par équipe et par type de round ; les choix sont enregistrés dans la base du plugin et appliqués dès le round suivant, sans quitter le navigateur.
 
+**Technologies** : TypeScript, AdonisJS, Vue 3 (Inertia), MySQL, Docker, Caddy. Tests automatisés lancés par GitHub Actions.
+
 ## Prérequis
 
 - RetakeV4 4.1.0 ou plus récent avec `Database.Type = MySql`.
